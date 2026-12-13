@@ -208,4 +208,16 @@ const _vcmd=vcmd;vcmd=function(t){const x=t.replace(/\s+/g,"");
  if(/เต็มจอ|จอใหญ่|ขยายจอ|ขยาย/.test(x)){big(true);return}
  if(/จอเล็ก|ย่อจอ|ย่อ/.test(x)){big(false);return}
  _vcmd(t)};
+
+// ข้อความบอกสาเหตุเมื่อไมค์ใช้ไม่ได้
+const MERR={"not-allowed":"ไม่ได้อนุญาตไมค์ให้เว็บนี้ (Chrome → ⋮ → การตั้งค่า → การตั้งค่าเว็บไซต์ → ไมโครโฟน)","service-not-allowed":"บริการแปลงเสียงถูกปิด (เปิดแอป Google และอนุญาตไมค์ให้แอป Google)","audio-capture":"หาไมค์ไม่เจอ หรือแอปอื่นใช้ไมค์อยู่","network":"ต่อบริการแปลงเสียงไม่ได้ (เช็กอินเทอร์เน็ต)","no-speech":"ไม่ได้ยินเสียงพูด ลองพูดใหม่","aborted":"การฟังถูกยกเลิก","language-not-supported":"เครื่องนี้ไม่รองรับภาษาไทยในการแปลงเสียง"};
+function mtoast(code){toast("🎤 "+(MERR[code]||("ไมค์ผิดพลาด: "+code))+" ["+code+"]")}
+if(!SR){const w=()=>toast("🎤 เบราว์เซอร์นี้ไม่รองรับการสั่งด้วยเสียง — ให้เปิดด้วย Chrome (ไม่ใช่ Samsung Internet / Facebook / LINE)");$("mic").onclick=w;$("vbtn").onclick=w}
+else{
+ $("mic").onclick=()=>{let r;try{r=new SR()}catch(e){return toast("🎤 สร้างตัวฟังเสียงไม่ได้: "+e.message)}
+  r.lang="th-TH";toast("🎤 กำลังฟัง... พูดชื่อเพลง");
+  r.onresult=e=>{const t=e.results[0][0].transcript;toast("🎤 "+t);vcmd(/^(เปิด|เล่น|ปิด|หยุด|ต่อไป|ถัดไป|สุ่ม|จอ|ย่อ|ขยาย|เต็มจอ|เนื้อ)/.test(t.replace(/\s+/g,""))?t:"เปิดเพลง"+t)};
+  r.onerror=e=>mtoast(e.error);try{r.start()}catch(e){toast("🎤 เริ่มฟังไม่ได้: "+e.message)}};
+ const _vs=vstart;vstart=function(){_vs();if(VR){VR.onerror=e=>{mtoast(e.error);if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"||e.error==="language-not-supported"){VON=false;$("vbtn").classList.remove("on")}}}};
+}
 }</script></body></html>
