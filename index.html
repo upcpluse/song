@@ -30,7 +30,12 @@ button.b{font:inherit;font-size:16px;font-weight:700;min-height:44px;padding:8px
 #pw.min #ytw{display:none}#ytw{aspect-ratio:16/9}#ytw iframe,#ytp{width:100%;height:100%;display:block}
 #pc{display:flex;gap:6px;padding:6px;background:#2a1a0a}#pc button{flex:1;font:inherit;font-size:15px;font-weight:700;min-height:44px;border:0;border-radius:10px;background:#ffd7a8;color:#2a1a0a;cursor:pointer}
 body.hasP main{padding-bottom:300px}#vbtn.on{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}</style>
-<div id="pw"><div id="ytw"><div id="ytp"></div></div><div id="pc"><button id="pStop">⏹ ปิดเพลง</button><button id="pNext">⏭ ต่อไป</button><button id="pMin">ย่อ</button></div></div>
+<style>#pw.big{inset:0;width:auto;border-radius:0;display:flex!important;flex-direction:column}#pw.big #ytw{flex:1;aspect-ratio:auto}
+#lp{position:fixed;z-index:7;left:10px;top:10px;bottom:10px;width:min(520px,calc(100% - 20px));background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px #0006;display:none;flex-direction:column}
+#lp.on{display:flex}#lp div{display:flex;gap:6px;padding:6px;background:#2a1a0a;color:#fff;align-items:center}#lp b{flex:1;padding-left:6px;font-size:15px}#lp button{font:inherit;font-weight:700;min-height:40px;border:0;border-radius:10px;background:#ffd7a8;color:#2a1a0a;padding:0 12px}#lp iframe{flex:1;border:0;width:100%}
+body.lyr #pw.big{left:min(540px,45%)}@media(max-width:700px){#lp{top:auto;height:55%;left:0;right:0;bottom:0;width:100%;border-radius:14px 14px 0 0}body.lyr #pw{bottom:calc(55% + 8px)}body.lyr #pw.big{left:0;bottom:55%}}</style>
+<div id="lp"><div><b id="lpT">📜 เนื้อเพลง</b><button id="lpX">✕ ปิด</button></div><iframe id="lpF" title="เนื้อเพลง"></iframe></div>
+<div id="pw"><div id="ytw"><div id="ytp"></div></div><div id="pc"><button id="pStop">⏹ ปิดเพลง</button><button id="pNext">⏭ ต่อไป</button><button id="pBig">⛶ จอใหญ่</button><button id="pLyr">📜</button><button id="pMin">ย่อ</button></div></div>
 
 <style>main{max-width:760px;margin:auto;padding:12px 12px 40px}.note{color:var(--sub);font-size:14px;margin:4px 2px 10px}
 .s{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}.s h2{margin:0;font-size:19px;line-height:1.3}.s small{color:var(--sub);font-size:14px}
@@ -187,5 +192,20 @@ function vstart(){if(!SR)return toast("เบราว์เซอร์นี�
  VR.onresult=e=>{const r=e.results[e.results.length-1];if(r.isFinal){const t=r[0].transcript.trim();toast("🎙️ "+t);vcmd(t)}};
  VR.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){VON=false;$("vbtn").classList.remove("on");toast("ไม่ได้รับอนุญาตให้ใช้ไมค์")}};
  VR.onend=()=>{if(VON)try{VR.start()}catch(_){}};try{VR.start()}catch(_){}}
-$("vbtn").onclick=()=>{VON=!VON;$("vbtn").classList.toggle("on",VON);if(VON){vstart();toast("🎙️ ฟังคำสั่งอยู่: เปิดเพลง… / ปิดเพลง / ต่อไป / สุ่ม")}else{try{VR&&VR.stop()}catch(_){};toast("ปิดการฟังคำสั่ง")}};
+$("vbtn").onclick=()=>{VON=!VON;$("vbtn").classList.toggle("on",VON);if(VON){vstart();toast("🎙️ ฟังคำสั่ง: เปิดเพลง… / ปิดเพลง / ต่อไป / สุ่ม / จอใหญ่ / จอเล็ก / เนื้อเพลง / ปิดเนื้อเพลง")}else{try{VR&&VR.stop()}catch(_){};toast("ปิดการฟังคำสั่ง")}};
+
+// จอใหญ่ / เนื้อเพลงในแอป
+function big(on){const p=$("pw");if(p.style.display==="none")return toast("ยังไม่ได้เปิดเพลง");p.classList.toggle("big",on);p.classList.remove("min");$("pBig").textContent=on?"⤡ จอเล็ก":"⛶ จอใหญ่";$("pMin").textContent="ย่อ"}
+function lyr(on){const s=CUR&&SONGS.find(x=>x.page===CUR.p);if(on&&!s)return toast("ยังไม่ได้เปิดเพลง");$("lp").classList.toggle("on",on);document.body.classList.toggle("lyr",on);
+ if(on){const u=SP(s.page);if($("lpF").dataset.u!==u){$("lpF").src=u;$("lpF").dataset.u=u}$("lpT").textContent="📜 "+(s.code?s.code+" ":"")+s.title}}
+$("pBig").onclick=()=>big(!$("pw").classList.contains("big"));$("pLyr").onclick=()=>lyr(!$("lp").classList.contains("on"));$("lpX").onclick=()=>lyr(false);
+$("nowL").onclick=e=>{e.preventDefault();lyr(true)};
+const _setCur=setCur;setCur=function(s,k){_setCur(s,k);if($("lp").classList.contains("on"))lyr(true)};
+const _stop=stopAll;stopAll=function(){big(false);_stop()};$("pStop").onclick=()=>stopAll();
+const _vcmd=vcmd;vcmd=function(t){const x=t.replace(/\s+/g,"");
+ if(/ปิดเนื้อ|ซ่อนเนื้อ/.test(x)){lyr(false);return toast("ปิดเนื้อเพลง")}
+ if(/เนื้อเพลง|เนื้อร้อง/.test(x)){lyr(true);return}
+ if(/เต็มจอ|จอใหญ่|ขยายจอ|ขยาย/.test(x)){big(true);return}
+ if(/จอเล็ก|ย่อจอ|ย่อ/.test(x)){big(false);return}
+ _vcmd(t)};
 }</script></body></html>
