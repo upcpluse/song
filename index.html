@@ -220,4 +220,13 @@ else{
   r.onerror=e=>mtoast(e.error);try{r.start()}catch(e){toast("🎤 เริ่มฟังไม่ได้: "+e.message)}};
  const _vs=vstart;vstart=function(){_vs();if(VR){VR.onerror=e=>{mtoast(e.error);if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"||e.error==="language-not-supported"){VON=false;$("vbtn").classList.remove("on")}}}};
 }
+
+// ขอสิทธิ์ไมค์จาก Chrome ก่อน (ให้หน้าต่างขออนุญาตขึ้น) แล้วค่อยเริ่มฟัง
+let MICOK=false;
+async function askMic(){if(MICOK)return true;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return true;
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());MICOK=true;return true}
+ catch(e){toast("🎤 Chrome ไม่ให้ใช้ไมค์: "+(e.name==="NotAllowedError"?"ถูกปฏิเสธ — ไปที่ Chrome → การตั้งค่า → การตั้งค่าเว็บไซต์ → ไมโครโฟน":e.name==="NotFoundError"?"หาไมค์ไม่เจอ":e.name)+" ["+e.name+"]");return false}}
+if(SR){const m1=$("mic").onclick,v1=$("vbtn").onclick;
+ $("mic").onclick=async()=>{if(await askMic())m1()};
+ $("vbtn").onclick=async()=>{if(!VON&&!(await askMic()))return;v1()}}
 }</script></body></html>
