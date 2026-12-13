@@ -229,4 +229,13 @@ async function askMic(){if(MICOK)return true;if(!navigator.mediaDevices||!naviga
 if(SR){const m1=$("mic").onclick,v1=$("vbtn").onclick;
  $("mic").onclick=async()=>{if(await askMic())m1()};
  $("vbtn").onclick=async()=>{if(!VON&&!(await askMic()))return;v1()}}
+
+// Android: ลดเสียงติดจากการเริ่มฟังซ้ำ — รอก่อนฟังใหม่ และหยุดเองเมื่อไม่มีคนพูด 45 วินาที
+const IS_ANDROID=/Android/i.test(navigator.userAgent);let VLAST=0,VRESTARTS=0;
+const _vs2=vstart;vstart=function(){VLAST=Date.now();VRESTARTS=0;_vs2();if(!VR)return;
+ const onres=VR.onresult;VR.onresult=e=>{VLAST=Date.now();VRESTARTS=0;onres(e)};
+ VR.onend=()=>{if(!VON)return;const idle=Date.now()-VLAST;
+  if(idle>45000){VON=false;$("vbtn").classList.remove("on");toast("🎙️ หยุดฟังแล้ว (ไม่มีคนพูด) — กด 🎙️ สั่ง เพื่อฟังใหม่");return}
+  VRESTARTS++;const wait=IS_ANDROID?Math.min(1500*VRESTARTS,6000):250;
+  setTimeout(()=>{if(VON)try{VR.start()}catch(_){}},wait)}};
 })();</script></body></html>
