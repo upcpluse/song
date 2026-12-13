@@ -192,7 +192,7 @@ function vstart(){if(!SR)return toast("เบราว์เซอร์นี�
  VR.onresult=e=>{const r=e.results[e.results.length-1];if(r.isFinal){const t=r[0].transcript.trim();toast("🎙️ "+t);vcmd(t)}};
  VR.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){VON=false;$("vbtn").classList.remove("on");toast("ไม่ได้รับอนุญาตให้ใช้ไมค์")}};
  VR.onend=()=>{if(VON)try{VR.start()}catch(_){}};try{VR.start()}catch(_){}}
-$("vbtn").onclick=()=>{VON=!VON;$("vbtn").classList.toggle("on",VON);if(VON){vstart();toast("🎙️ ฟังคำสั่ง: เปิดเพลง… / ปิดเพลง / ต่อไป / สุ่ม / จอใหญ่ / จอเล็ก / เนื้อเพลง / ปิดเนื้อเพลง")}else{try{VR&&VR.stop()}catch(_){};toast("ปิดการฟังคำสั่ง")}};
+$("vbtn").onclick=()=>{VON=!VON;$("vbtn").classList.toggle("on",VON);if(VON){vstart();toast("🎙️ กำลังฟัง พูดได้เลย เช่น “เปิดเพลงแม่จ๋า” (กดปุ่มอีกครั้งเพื่อหยุด)")}else{try{VR&&VR.stop()}catch(_){};toast("ปิดการฟังคำสั่ง")}};
 
 // จอใหญ่ / เนื้อเพลงในแอป
 function big(on){const p=$("pw");if(p.style.display==="none")return toast("ยังไม่ได้เปิดเพลง");p.classList.toggle("big",on);p.classList.remove("min");$("pBig").textContent=on?"⤡ จอเล็ก":"⛶ จอใหญ่";$("pMin").textContent="ย่อ"}
