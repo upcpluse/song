@@ -187,7 +187,12 @@ function vcmd(t){t=t.replace(/\s+/g,"");
  if(/สุ่มต่อเนื่อง|เล่นต่อเนื่อง/.test(t)){$("rndAll").click();return}
  if(/สุ่ม/.test(t)){$("rnd").click();return}
  const name=t.replace(/^(เปิด|เล่น|ร้อง)(เพลง)?/,"");if(!name)return;
- q.value=name;LIMIT=40;draw();const f=list.querySelector("a[data-play]");if(f)f.click();else toast("ไม่พบเพลง: "+name)}
+ q.value=name;LIMIT=40;draw();window.scrollTo(0,0);CANDS=[...list.querySelectorAll(".s")].map(c=>c.querySelector("a[data-play]")).filter(Boolean).slice(0,8);CI=0;
+ if(CANDS.length){CANDS[0].click();toast("▶ "+CANDS[0].closest(".s").querySelector("h2").textContent+" — ถ้าไม่ใช่ พูดว่า “ไม่ใช่” หรือเลือกจากรายการ")}else toast("ไม่พบเพลง: "+name)}
+let CANDS=[],CI=0;
+function notThis(){if(!CANDS.length)return toast("ยังไม่ได้สั่งเปิดเพลงด้วยเสียง");CI++;
+ if(CI>=CANDS.length){stopAll();window.scrollTo(0,0);return toast("เลือกเพลงจากรายการที่ใกล้เคียงด้านล่างได้เลย")}
+ const a=CANDS[CI];a.click();a.closest(".s").scrollIntoView({block:"center"});toast("▶ ลองเพลงนี้: "+a.closest(".s").querySelector("h2").textContent+" ("+(CI+1)+"/"+CANDS.length+")")}
 function vstart(){if(!SR)return toast("เบราว์เซอร์นี้ไม่รองรับการสั่งด้วยเสียง");VR=new SR();VR.lang="th-TH";VR.continuous=true;VR.interimResults=false;
  VR.onresult=e=>{const r=e.results[e.results.length-1];if(r.isFinal){const t=r[0].transcript.trim();toast("🎙️ "+t);vcmd(t)}};
  VR.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){VON=false;$("vbtn").classList.remove("on");toast("ไม่ได้รับอนุญาตให้ใช้ไมค์")}};
@@ -203,6 +208,7 @@ $("nowL").onclick=e=>{e.preventDefault();lyr(true)};
 const _setCur=setCur;setCur=function(s,k){_setCur(s,k);if($("lp").classList.contains("on"))lyr(true)};
 const _stop=stopAll;stopAll=function(){big(false);_stop()};$("pStop").onclick=()=>stopAll();
 const _vcmd=vcmd;vcmd=function(t){const x=t.replace(/\s+/g,"");
+ if(/ไม่ใช่|ผิดเพลง|เพลงอื่น/.test(x)){notThis();return}
  if(/ปิดเนื้อ|ซ่อนเนื้อ/.test(x)){lyr(false);return toast("ปิดเนื้อเพลง")}
  if(/เนื้อเพลง|เนื้อร้อง/.test(x)){lyr(true);return}
  if(/เต็มจอ|จอใหญ่|ขยายจอ|ขยาย/.test(x)){big(true);return}
