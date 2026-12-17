@@ -17,7 +17,7 @@ body.lyr #vid{left:0;top:0;width:2px;height:2px;opacity:0}
 body.lyr #lyr{display:block;left:5vh;right:5vh;top:11vh;bottom:3vh}
 body.split #vid{left:2.5vh;top:13vh;width:54vw;height:calc(54vw*9/16);border-radius:1.6vh}
 body.split #lyr{display:block;left:calc(54vw + 5vh);right:2.5vh;top:11vh;bottom:2.5vh}
-#cn{position:absolute;right:1vh;bottom:1vh;font-size:1.6vh;color:#fff8;z-index:9}
+#cn{position:absolute;right:1vh;bottom:1vh;font-size:2vh;color:#fffc;z-index:9}
 </style></head><body class="idle">
 <div id="idle"><img src="logo.png" alt=""><h1>เพลงธรรม</h1><div id="nx" style="display:none"></div></div>
 <div id="top"></div>
@@ -39,9 +39,10 @@ $("cn").textContent=ROOM?"ห้อง "+ROOM:"⚠ ไม่มีรหัส�
 const LOCAL=P.get("relay")==="local",TC="liyuansong-"+ROOM+"-c",TS="liyuansong-"+ROOM+"-s";
 let bc=null;
 function send(o){const m=JSON.stringify(o);if(LOCAL){bc.postMessage({topic:TS,m});return}
- fetch("https://ntfy.sh/"+TS,{method:"POST",body:m}).catch(()=>{})}
+ fetch("https://ntfy.sh/"+TS,{method:"POST",body:m}).then(r=>{NET.tx=r.ok?"✓ ส่งได้":"✗ ส่งไม่ได้ "+r.status;net()}).catch(e=>{NET.tx="✗ ส่งไม่ได้";net()})}
+const NET={rx:"…",tx:"…"};function net(){$("cn").textContent="ห้อง "+ROOM+" · รับคำสั่ง "+NET.rx+" · ส่งสถานะ "+NET.tx}
 function listen(fn){if(LOCAL){bc=new BroadcastChannel("liyuan-relay");bc.onmessage=e=>{if(e.data.topic===TC)fn(e.data.m)};return}
- let es;const go=()=>{es=new EventSource("https://ntfy.sh/"+TC+"/sse");es.onmessage=e=>{try{fn(JSON.parse(e.data).message)}catch(_){}};es.onerror=()=>{es.close();setTimeout(go,3000)}};go()}
+ let es;const go=()=>{es=new EventSource("https://ntfy.sh/"+TC+"/sse");es.onopen=()=>{NET.rx="✓";net()};es.onmessage=e=>{try{fn(JSON.parse(e.data).message)}catch(_){}};es.onerror=()=>{NET.rx="✗";net();es.close();setTimeout(go,3000)}};go()}
 
 // ---- สถานะ ----
 let stT=0;
