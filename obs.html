@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>OBS · เพลงธรรมหลี่เอวี๋ยน</title><meta name="robots" content="noindex">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#7a4a22,#3b2010 75%);font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif;color:#fff}
+#idle{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh}
+#idle img{height:26vh;border-radius:3vh;box-shadow:0 1vh 3vh #0008}#idle h1{margin:0;font-size:7.5vh;color:#ffe7a8;text-shadow:0 .4vh .8vh #0008}
+#nx{background:#0005;border:.3vh solid #d4a64a;border-radius:2vh;padding:2vh 5vh;font-size:4.2vh;color:#ffe7a8;text-align:center;line-height:1.5}#nx b{color:#fff}
+#top{position:absolute;top:0;left:0;right:0;z-index:5;padding:2.2vh 3.5vh 5vh;background:linear-gradient(#000b,#0000);font-size:4.6vh;font-weight:700;color:#ffe7a8;text-shadow:0 .3vh .6vh #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity 1.5s}
+#top small{color:#fff;font-weight:400;font-size:3.6vh}
+#vid{position:absolute;background:#000;overflow:hidden}#vid iframe,#vid>div{width:100%;height:100%;border:0}
+#lyr{position:absolute;background:#fff8e7;border:.5vh solid #d4a64a;border-radius:1.6vh;overflow:hidden;display:none}
+#lyr iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0;background:#fff8e7}
+body.idle #idle{display:flex}body.idle #top{display:none}
+body.idle #vid{left:0;top:0;width:2px;height:2px;opacity:0}
+body.video #vid{inset:0}
+body.video.fade #top{opacity:0}
+body.lyr #vid{left:0;top:0;width:2px;height:2px;opacity:0}
+body.lyr #lyr{display:block;left:5vh;right:5vh;top:11vh;bottom:3vh}
+body.split #vid{left:2.5vh;top:13vh;width:54vw;height:calc(54vw*9/16);border-radius:1.6vh}
+body.split #lyr{display:block;left:calc(54vw + 5vh);right:2.5vh;top:11vh;bottom:2.5vh}
+#cn{position:absolute;right:1vh;bottom:1vh;font-size:1.6vh;color:#fff8;z-index:9}
+</style></head><body class="idle">
+<div id="idle"><img src="logo.png" alt=""><h1>เพลงธรรม</h1><div id="nx" style="display:none"></div></div>
+<div id="top"></div>
+<div id="vid"><div id="ytp"></div></div>
+<div id="lyr"><iframe id="lf" title="เนื้อเพลง"></iframe></div>
+<div id="cn"></div>
+<script>
+(function(){
+const P=new URLSearchParams(location.search),ROOM=(P.get("room")||"").trim(),$=i=>document.getElementById(i);
+const SP=pg=>"https://liyuan.vegetarianthai.org/song/?s="+encodeURIComponent(pg);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let SONGS=[],YP=null,ST={cur:null,view:"video",auto:true,q:[],vol:100,muted:false,zoom:1.6,scene:"",scenes:[]};
+try{Object.assign(ST,JSON.parse(localStorage.getItem("liyuanOBS_"+ROOM)||"{}"));ST.cur=null}catch(_){}
+const keep=()=>{try{localStorage.setItem("liyuanOBS_"+ROOM,JSON.stringify({view:ST.view,auto:ST.auto,q:ST.q,vol:ST.vol,zoom:ST.zoom}))}catch(_){}};
+const song=it=>it&&SONGS.find(s=>s.p===it.p);
+$("cn").textContent=ROOM?"ห้อง "+ROOM:"⚠ ไม่มีรหัสห้อง (ใส่ ?room=...)";
+
+// ---- relay (ntfy.sh, หรือ BroadcastChannel สำหรับทดสอบ) ----
+const LOCAL=P.get("relay")==="local",TC="liyuansong-"+ROOM+"-c",TS="liyuansong-"+ROOM+"-s";
+let bc=null;
+function send(o){const m=JSON.stringify(o);if(LOCAL){bc.postMessage({topic:TS,m});return}
+ fetch("https://ntfy.sh/"+TS,{method:"POST",body:m}).catch(()=>{})}
+function listen(fn){if(LOCAL){bc=new BroadcastChannel("liyuan-relay");bc.onmessage=e=>{if(e.data.topic===TC)fn(e.data.m)};return}
+ let es;const go=()=>{es=new EventSource("https://ntfy.sh/"+TC+"/sse");es.onmessage=e=>{try{fn(JSON.parse(e.data).message)}catch(_){}};es.onerror=()=>{es.close();setTimeout(go,3000)}};go()}
+
+// ---- สถานะ ----
+let stT=0;
+function status(){clearTimeout(stT);stT=setTimeout(()=>{let pos=0,dur=0;try{pos=YP.getCurrentTime()||0;dur=YP.getDuration()||0}catch(_){}
+ send({t:"st",cur:ST.cur,view:ST.view,auto:ST.auto,q:ST.q,vol:ST.vol,muted:ST.muted,zoom:ST.zoom,scene:ST.scene,scenes:ST.scenes,pos,dur,playing:!!ST.cur,ts:Date.now()})},400)}
+setInterval(status,20000);
+
+// ---- OBS scenes ----
+const OS=window.obsstudio;
+function scenes(){if(!OS)return;try{OS.getScenes&&OS.getScenes(l=>{ST.scenes=l||[];status()});OS.getCurrentScene&&OS.getCurrentScene(s=>{ST.scene=s&&s.name||"";status()})}catch(_){}}
+window.addEventListener("obsSceneChanged",e=>{ST.scene=e.detail&&e.detail.name||"";status()});
+window.addEventListener("obsSceneListChanged",scenes);
+
+// ---- การแสดงผล ----
+let fadeT=0;
+function layout(){const b=document.body;b.className=ST.cur?ST.view:"idle";
+ const nx=song(ST.q[0]);$("nx").style.display=nx?"":"none";if(nx)$("nx").innerHTML="เพลงต่อไป<br><b>"+esc(nx.t)+"</b>"+(nx.m&&!nx.t.includes(nx.m)?" · ทำนอง: "+esc(nx.m):"");
+ if(ST.cur&&ST.view==="video"){b.classList.remove("fade");clearTimeout(fadeT);fadeT=setTimeout(()=>b.classList.add("fade"),8000)}
+ if(ST.cur&&ST.view!=="video")loadLyr();zoom()}
+function title(s,k){$("top").innerHTML="♪ "+esc((s.c?s.c+" · ":"")+s.t)+(s.y.length>1?" · เวอร์ชัน "+(k+1):"")+(s.m&&!s.t.includes(s.m)?" <small>· ทำนอง: "+esc(s.m)+"</small>":"")}
+function loadLyr(){const s=song(ST.cur);if(!s)return;const u=SP(s.p);if($("lf").dataset.u!==u){$("lf").src=u;$("lf").dataset.u=u}}
+function zoom(){const w=$("lyr").clientWidth,h=$("lyr").clientHeight,z=ST.zoom;if(!w)return;const f=$("lf");f.style.width=w/z+"px";f.style.height=h/z+"px";f.style.transform="scale("+z+")"}
+window.addEventListener("resize",zoom);
+
+function play(it){const s=song(it);if(!s){idle();return}
+ const k=Math.min(it.k||0,Math.max(0,s.y.length-1));ST.cur={p:s.p,k};title(s,k);$("lf").dataset.u="";
+ if(s.y.length){try{YP.loadVideoById(s.y[k]);applyVol()}catch(_){}}else{try{YP.stopVideo()}catch(_){};if(ST.view==="video")ST.view="lyr"}
+ layout();status()}
+function idle(){ST.cur=null;try{YP.stopVideo()}catch(_){};$("lf").src="about:blank";$("lf").dataset.u="";layout();status()}
+function next(){const it=ST.q.shift();keep();it?play(it):idle()}
+function ended(){if(ST.auto&&ST.q.length)next();else idle()}
+function applyVol(){try{YP.setVolume(ST.vol);ST.muted?YP.mute():YP.unMute()}catch(_){}}
+
+// ---- คำสั่ง ----
+function cmd(raw){let c;try{c=JSON.parse(raw)}catch(_){return}if(!c||!c.t||c.t==="st")return;
+ switch(c.t){
+ case"ping":scenes();break;
+ case"q":ST.q=Array.isArray(c.q)?c.q.slice(0,200):[];keep();if(!ST.cur)layout();break;
+ case"play":play(c.it);break;
+ case"next":next();break;
+ case"stop":idle();break;
+ case"view":if(/^(video|lyr|split)$/.test(c.v)){ST.view=c.v;keep();if(ST.cur)layout()}break;
+ case"auto":ST.auto=!!c.on;keep();break;
+ case"vol":if(c.d==="mute")ST.muted=!ST.muted;else{ST.vol=Math.max(0,Math.min(100,ST.vol+(+c.d||0)));ST.muted=false}keep();applyVol();break;
+ case"zoom":ST.zoom=Math.max(.8,Math.min(3.5,+(ST.zoom+(+c.d||0)).toFixed(2)));keep();zoom();break;
+ case"scene":try{OS&&OS.setCurrentScene&&OS.setCurrentScene(String(c.n))}catch(_){}break;
+ }status()}
+
+// ---- เริ่มต้น ----
+fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(h=>{const a=h.indexOf("const SONGS=")+12,b=h.indexOf(".map(o=>({page:o.p",a);SONGS=JSON.parse(h.slice(a,b));
+ if(ROOM)listen(cmd);layout();scenes();status()}).catch(e=>{$("cn").textContent="โหลดรายการเพลงไม่ได้: "+e});
+window.onYouTubeIframeAPIReady=()=>{YP=new YT.Player("ytp",{playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,modestbranding:1},events:{onReady:applyVol,onStateChange:e=>{if(e.data===0)ended();if(e.data===1)status()}}})};
+const t=document.createElement("script");t.src="https://www.youtube.com/iframe_api";document.head.appendChild(t);
+window.__obs={ST,cmd,ended};
+})();
+</script></body></html>
