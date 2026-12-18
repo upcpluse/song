@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>OBS · เพลงธรรมหลี่เอวี๋ยน</title><meta name="robots" content="noindex">
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#7a4a22,#3b2010 75%);font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif;color:#fff}
+html,body{cursor:none;margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 30%,#7a4a22,#3b2010 75%);font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif;color:#fff}
 #idle{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh}
 #idle img{height:26vh;border-radius:3vh;box-shadow:0 1vh 3vh #0008}#idle h1{margin:0;font-size:7.5vh;color:#ffe7a8;text-shadow:0 .4vh .8vh #0008}
 #nx{background:#0005;border:.3vh solid #d4a64a;border-radius:2vh;padding:2vh 5vh;font-size:4.2vh;color:#ffe7a8;text-align:center;line-height:1.5}#nx b{color:#fff}
@@ -103,6 +103,7 @@ const t=document.createElement("script");t.src="https://www.youtube.com/iframe_a
 function noCC(){try{YP.unloadModule("captions");YP.unloadModule("cc");YP.setOption("captions","track",{})}catch(_){}}
 function chk(){try{$("snd").style.display=(!OS&&YP.isMuted()&&!ST.muted)||(!OS&&YP.getPlayerState()===5)?"block":"none"}catch(_){}}
 document.addEventListener("click",()=>{try{applyVol();if(ST.cur&&YP.getPlayerState()!==1)YP.playVideo()}catch(_){};$("snd").style.display="none"});
+document.addEventListener("dblclick",()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(_){}});
 window.__obs={ST,cmd,ended};
 })();
 </script></body></html>
