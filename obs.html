@@ -38,7 +38,8 @@ $("cn").textContent=ROOM?"ห้อง "+ROOM:"⚠ ไม่มีรหัส�
 // ---- relay: PeerJS (WebRTC ตรงถึงกัน) หรือ BroadcastChannel สำหรับทดสอบ ----
 const LOCAL=P.get("relay")==="local";
 let bc=null,peer=null;const CONNS=new Set();const NET={rx:"…",n:0};
-function net(){$("cn").textContent="ห้อง "+ROOM+" · ระบบ "+NET.rx+" · มือถือที่ต่ออยู่ "+CONNS.size}
+function net(){$("cn").textContent="ห้อง "+ROOM+" · ระบบ "+NET.rx+" · มือถือที่ต่ออยู่ "+CONNS.size+" · "+OBSI}
+let OBSI="OBS: ไม่พบ (เปิดใน Chrome)";
 function send(o){if(LOCAL){bc.postMessage({topic:"s",m:JSON.stringify(o)});return}CONNS.forEach(c=>{try{c.open&&c.send(o)}catch(_){}})}
 function listen(fn){if(LOCAL){bc=new BroadcastChannel("liyuan-relay");bc.onmessage=e=>{if(e.data.topic==="c")fn(e.data.m)};return}
  const go=()=>{peer=new Peer("liyuansong-"+ROOM);
@@ -52,11 +53,12 @@ function listen(fn){if(LOCAL){bc=new BroadcastChannel("liyuan-relay");bc.onmessa
 let stT=0;
 function status(){clearTimeout(stT);stT=setTimeout(()=>{let pos=0,dur=0;try{pos=YP.getCurrentTime()||0;dur=YP.getDuration()||0}catch(_){}
  send({t:"st",cur:ST.cur,view:ST.view,auto:ST.auto,q:ST.q,vol:ST.vol,muted:ST.muted,zoom:ST.zoom,scene:ST.scene,scenes:ST.scenes,pos,dur,playing:!!ST.cur,ts:Date.now()})},400)}
-setInterval(status,10000);
+setInterval(()=>{scenes();status()},10000);
 
 // ---- OBS scenes ----
 const OS=window.obsstudio;
-function scenes(){if(!OS)return;try{OS.getScenes&&OS.getScenes(l=>{ST.scenes=l||[];status()});OS.getCurrentScene&&OS.getCurrentScene(s=>{ST.scene=s&&s.name||"";status()})}catch(_){}}
+const LV=["ไม่มีสิทธิ์","อ่านสถานะ","อ่านข้อมูลผู้ใช้","พื้นฐาน","Advanced","ทั้งหมด"];
+function scenes(){if(!OS)return;try{OS.getControlLevel&&OS.getControlLevel(l=>{OBSI="OBS สิทธิ์: "+(LV[l]||l)+" · Scene "+ST.scenes.length;net()});}catch(_){}try{OS.getScenes&&OS.getScenes(l=>{ST.scenes=(l||[]).map(x=>typeof x==="string"?x:(x&&x.name)||"").filter(Boolean);OBSI=OBSI.replace(/Scene \d+/,"Scene "+ST.scenes.length);net();status()});OS.getCurrentScene&&OS.getCurrentScene(s=>{ST.scene=s&&s.name||"";status()})}catch(_){}}
 window.addEventListener("obsSceneChanged",e=>{ST.scene=e.detail&&e.detail.name||"";status()});
 window.addEventListener("obsSceneListChanged",scenes);
 
