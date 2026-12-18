@@ -17,7 +17,8 @@ body.lyr #vid{left:0;top:0;width:2px;height:2px;opacity:0}
 body.lyr #lyr{display:block;left:5vh;right:5vh;top:11vh;bottom:3vh}
 body.split #vid{left:2.5vh;top:13vh;width:54vw;height:calc(54vw*9/16);border-radius:1.6vh}
 body.split #lyr{display:block;left:calc(54vw + 5vh);right:2.5vh;top:11vh;bottom:2.5vh}
-#snd{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:10;background:#c62828;color:#fff;font-size:3vh;padding:1.5vh 4vh;border-radius:5vh;display:none;cursor:pointer}#cn{position:absolute;right:1vh;bottom:1vh;font-size:2vh;color:#fffc;z-index:9}
+#snd{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:10;background:#c62828;color:#fff;font-size:3vh;padding:1.5vh 4vh;border-radius:5vh;display:none;cursor:pointer}#cn{display:none;position:absolute;right:1vh;bottom:1vh;font-size:2vh;color:#fffc;z-index:9}
+body.info #cn{display:block}
 </style></head><body class="idle">
 <div id="idle"><img src="logo.png" alt=""><h1>เพลงธรรม</h1><div id="nx" style="display:none"></div></div>
 <div id="top"></div>
@@ -64,7 +65,7 @@ window.addEventListener("obsSceneListChanged",scenes);
 
 // ---- การแสดงผล ----
 let fadeT=0;
-function layout(){const b=document.body;b.className=ST.cur?ST.view:"idle";
+function layout(){const b=document.body;b.className=(ST.cur?ST.view:"idle")+(P.get("info")?" info":"");
  const nx=song(ST.q[0]);$("nx").style.display=nx?"":"none";if(nx)$("nx").innerHTML="เพลงต่อไป<br><b>"+esc(nx.t)+"</b>"+(nx.m&&!nx.t.includes(nx.m)?" · ทำนอง: "+esc(nx.m):"");
  if(ST.cur&&ST.view==="video"){b.classList.remove("fade");clearTimeout(fadeT);fadeT=setTimeout(()=>b.classList.add("fade"),8000)}
  if(ST.cur&&ST.view!=="video")loadLyr();zoom()}
