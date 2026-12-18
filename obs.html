@@ -98,8 +98,9 @@ function cmd(raw){let c;try{c=JSON.parse(raw)}catch(_){return}if(!c||!c.t||c.t==
 // ---- เริ่มต้น ----
 fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(h=>{const a=h.indexOf("const SONGS=")+12,b=h.indexOf(".map(o=>({page:o.p",a);SONGS=JSON.parse(h.slice(a,b));
  if(ROOM)listen(cmd);layout();scenes();status()}).catch(e=>{$("cn").textContent="โหลดรายการเพลงไม่ได้: "+e});
-window.onYouTubeIframeAPIReady=()=>{YP=new YT.Player("ytp",{playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,modestbranding:1},events:{onReady:applyVol,onStateChange:e=>{if(e.data===0)ended();if(e.data===1){status();applyVol();setTimeout(chk,800)}}}})};
+window.onYouTubeIframeAPIReady=()=>{YP=new YT.Player("ytp",{playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,modestbranding:1,cc_load_policy:0,iv_load_policy:3,disablekb:1},events:{onReady:applyVol,onStateChange:e=>{if(e.data===0)ended();if(e.data===1){status();applyVol();noCC();setTimeout(chk,800)}}}})};
 const t=document.createElement("script");t.src="https://www.youtube.com/iframe_api";document.head.appendChild(t);
+function noCC(){try{YP.unloadModule("captions");YP.unloadModule("cc");YP.setOption("captions","track",{})}catch(_){}}
 function chk(){try{$("snd").style.display=(!OS&&YP.isMuted()&&!ST.muted)||(!OS&&YP.getPlayerState()===5)?"block":"none"}catch(_){}}
 document.addEventListener("click",()=>{try{applyVol();if(ST.cur&&YP.getPlayerState()!==1)YP.playVideo()}catch(_){};$("snd").style.display="none"});
 window.__obs={ST,cmd,ended};
