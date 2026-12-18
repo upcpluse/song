@@ -17,13 +17,13 @@ body.lyr #vid{left:0;top:0;width:2px;height:2px;opacity:0}
 body.lyr #lyr{display:block;left:5vh;right:5vh;top:11vh;bottom:3vh}
 body.split #vid{left:2.5vh;top:13vh;width:54vw;height:calc(54vw*9/16);border-radius:1.6vh}
 body.split #lyr{display:block;left:calc(54vw + 5vh);right:2.5vh;top:11vh;bottom:2.5vh}
-#cn{position:absolute;right:1vh;bottom:1vh;font-size:2vh;color:#fffc;z-index:9}
+#snd{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:10;background:#c62828;color:#fff;font-size:3vh;padding:1.5vh 4vh;border-radius:5vh;display:none;cursor:pointer}#cn{position:absolute;right:1vh;bottom:1vh;font-size:2vh;color:#fffc;z-index:9}
 </style></head><body class="idle">
 <div id="idle"><img src="logo.png" alt=""><h1>เพลงธรรม</h1><div id="nx" style="display:none"></div></div>
 <div id="top"></div>
 <div id="vid"><div id="ytp"></div></div>
 <div id="lyr"><iframe id="lf" title="เนื้อเพลง"></iframe></div>
-<div id="cn"></div>
+<div id="cn"></div><div id="snd">🔇 คลิกที่จอ 1 ครั้งเพื่อเปิดเสียง</div>
 <script>
 (function(){
 const P=new URLSearchParams(location.search),ROOM=(P.get("room")||"").trim(),$=i=>document.getElementById(i);
@@ -98,8 +98,10 @@ function cmd(raw){let c;try{c=JSON.parse(raw)}catch(_){return}if(!c||!c.t||c.t==
 // ---- เริ่มต้น ----
 fetch("index.html",{cache:"no-cache"}).then(r=>r.text()).then(h=>{const a=h.indexOf("const SONGS=")+12,b=h.indexOf(".map(o=>({page:o.p",a);SONGS=JSON.parse(h.slice(a,b));
  if(ROOM)listen(cmd);layout();scenes();status()}).catch(e=>{$("cn").textContent="โหลดรายการเพลงไม่ได้: "+e});
-window.onYouTubeIframeAPIReady=()=>{YP=new YT.Player("ytp",{playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,modestbranding:1},events:{onReady:applyVol,onStateChange:e=>{if(e.data===0)ended();if(e.data===1)status()}}})};
+window.onYouTubeIframeAPIReady=()=>{YP=new YT.Player("ytp",{playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,modestbranding:1},events:{onReady:applyVol,onStateChange:e=>{if(e.data===0)ended();if(e.data===1){status();applyVol();setTimeout(chk,800)}}}})};
 const t=document.createElement("script");t.src="https://www.youtube.com/iframe_api";document.head.appendChild(t);
+function chk(){try{$("snd").style.display=(!OS&&YP.isMuted()&&!ST.muted)||(!OS&&YP.getPlayerState()===5)?"block":"none"}catch(_){}}
+document.addEventListener("click",()=>{try{applyVol();if(ST.cur&&YP.getPlayerState()!==1)YP.playVideo()}catch(_){};$("snd").style.display="none"});
 window.__obs={ST,cmd,ended};
 })();
 </script></body></html>
