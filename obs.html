@@ -31,7 +31,7 @@ body.info #cn{display:block}
 const P=new URLSearchParams(location.search),ROOM=(P.get("room")||"").trim(),$=i=>document.getElementById(i);
 const SP=pg=>"https://liyuan.vegetarianthai.org/song/?s="+encodeURIComponent(pg);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let SONGS=[],YP=null,ST={cur:null,view:"video",auto:true,q:[],vol:100,muted:false,zoom:1.6,scene:"",scenes:[]};
+let SONGS=[],YP=null,ST={rand:false,cur:null,view:"video",auto:true,q:[],vol:100,muted:false,zoom:1.6,scene:"",scenes:[]};
 try{Object.assign(ST,JSON.parse(localStorage.getItem("liyuanOBS_"+ROOM)||"{}"));ST.cur=null}catch(_){}
 const keep=()=>{try{localStorage.setItem("liyuanOBS_"+ROOM,JSON.stringify({view:ST.view,auto:ST.auto,q:ST.q,vol:ST.vol,zoom:ST.zoom}))}catch(_){}};
 const song=it=>it&&SONGS.find(s=>s.p===it.p);
@@ -54,7 +54,7 @@ function listen(fn){if(LOCAL){bc=new BroadcastChannel("liyuan-relay");bc.onmessa
 // ---- สถานะ ----
 let stT=0;
 function status(){clearTimeout(stT);stT=setTimeout(()=>{let pos=0,dur=0;try{pos=YP.getCurrentTime()||0;dur=YP.getDuration()||0}catch(_){}
- send({t:"st",cur:ST.cur,view:ST.view,auto:ST.auto,q:ST.q,vol:ST.vol,muted:ST.muted,zoom:ST.zoom,scene:ST.scene,scenes:ST.scenes,pos,dur,playing:!!ST.cur,ts:Date.now()})},400)}
+ send({t:"st",rand:ST.rand,cur:ST.cur,view:ST.view,auto:ST.auto,q:ST.q,vol:ST.vol,muted:ST.muted,zoom:ST.zoom,scene:ST.scene,scenes:ST.scenes,pos,dur,playing:!!ST.cur,ts:Date.now()})},400)}
 setInterval(()=>{scenes();status()},10000);
 
 // ---- OBS scenes ----
@@ -76,12 +76,17 @@ function zoom(){const w=$("lyr").clientWidth,h=$("lyr").clientHeight,z=ST.zoom;i
 window.addEventListener("resize",zoom);
 
 function play(it){const s=song(it);if(!s){idle();return}
- const k=Math.min(it.k||0,Math.max(0,s.y.length-1));ST.cur={p:s.p,k};title(s,k);$("lf").dataset.u="";
+ const k=Math.min(it.k||0,Math.max(0,s.y.length-1));ST.cur={p:s.p,k};mark(s.p);title(s,k);$("lf").dataset.u="";
  if(s.y.length){try{YP.loadVideoById(s.y[k]);applyVol()}catch(_){}}else{try{YP.stopVideo()}catch(_){};if(ST.view==="video")ST.view="lyr"}
  layout();status()}
 function idle(){ST.cur=null;try{YP.stopVideo()}catch(_){};$("lf").src="about:blank";$("lf").dataset.u="";layout();status()}
-function next(){const it=ST.q.shift();keep();it?play(it):idle()}
-function ended(){if(ST.auto&&ST.q.length)next();else idle()}
+const day=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+let PLD={d:day(),ids:[]};try{const o=JSON.parse(localStorage.getItem("liyuanOBSPlayed")||"null");if(o&&o.d===day())PLD=o}catch(_){}
+function mark(pg){if(PLD.d!==day())PLD={d:day(),ids:[]};if(!PLD.ids.includes(pg))PLD.ids.push(pg);try{localStorage.setItem("liyuanOBSPlayed",JSON.stringify(PLD))}catch(_){}}
+function pick(){let pool=SONGS.filter(s=>s.y.length&&!PLD.ids.includes(s.p));if(!pool.length){PLD={d:day(),ids:[]};pool=SONGS.filter(s=>s.y.length)}
+ const s=pool[Math.floor(Math.random()*pool.length)];return s&&{p:s.p,k:Math.floor(Math.random()*s.y.length)}}
+function next(){let it=ST.q.shift();keep();if(!it&&ST.rand)it=pick();it?play(it):idle()}
+function ended(){if((ST.auto&&ST.q.length)||ST.rand)next();else idle()}
 function applyVol(){try{YP.setVolume(ST.vol);ST.muted?YP.mute():YP.unMute()}catch(_){}}
 
 // ---- คำสั่ง ----
@@ -91,7 +96,8 @@ function cmd(raw){let c;try{c=JSON.parse(raw)}catch(_){return}if(!c||!c.t||c.t==
  case"q":ST.q=Array.isArray(c.q)?c.q.slice(0,200):[];keep();if(!ST.cur)layout();break;
  case"play":play(c.it);break;
  case"next":next();break;
- case"stop":idle();break;
+ case"stop":ST.rand=false;idle();break;
+ case"rand":ST.rand=!!c.on;if(ST.rand&&!ST.cur)next();break;
  case"view":if(/^(video|lyr|split)$/.test(c.v)){ST.view=c.v;keep();if(ST.cur)layout()}break;
  case"auto":ST.auto=!!c.on;keep();break;
  case"vol":if(c.d==="mute")ST.muted=!ST.muted;else{ST.vol=Math.max(0,Math.min(100,ST.vol+(+c.d||0)));ST.muted=false}keep();applyVol();break;
